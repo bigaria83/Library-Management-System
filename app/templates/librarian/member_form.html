@@ -1,0 +1,54 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import field, checkbox_field %}
+{% block title %}ویرایش عضو{% endblock %}
+{% block page_title %}ویرایش عضو{% endblock %}
+{% block page_subtitle %}مدیریت اعضا{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('user') }} {{ member.full_name }}</h2>
+    <a class="btn btn--outline btn--sm" href="{{ url_for('librarian.members') }}">بازگشت</a>
+  </div>
+
+  <div class="kv-grid" style="margin-top: 0; margin-bottom: 20px;">
+    <div class="kv">
+      <div class="kv__label">شماره عضویت</div>
+      <div class="kv__value num">{{ member.membership_number }}</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">نام کاربری</div>
+      <div class="kv__value num" dir="ltr">{{ member.username }}</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">امانت فعال</div>
+      <div class="kv__value num">{{ member.active_loans_count }}</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">جریمه پرداخت‌نشده</div>
+      <div class="kv__value num">{{ member.unpaid_fine_total | toman }} تومان</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">تاریخ عضویت</div>
+      <div class="kv__value num">{{ member.created_at | jdate }}</div>
+    </div>
+  </div>
+
+  <form method="post" novalidate data-loading>
+    {{ form.hidden_tag() }}
+    <div class="form-grid">
+      {{ field(form.first_name) }}
+      {{ field(form.last_name) }}
+      {{ field(form.email) }}
+      {{ field(form.phone) }}
+      <div class="span-2">{{ checkbox_field(form.is_active) }}</div>
+    </div>
+    <div class="form-actions">
+      {{ form.submit(class="btn btn--primary") }}
+      <a class="btn btn--outline" href="{{ url_for('librarian.members') }}">انصراف</a>
+      <a class="btn btn--ghost" href="{{ url_for('librarian.loans', member=member.membership_number) }}">ثبت امانت برای این عضو</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

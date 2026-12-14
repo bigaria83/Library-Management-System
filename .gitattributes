@@ -1,0 +1,12 @@
+# Normalise line endings: the repository stores LF, checkouts use the
+# platform default (CRLF on Windows, LF on Linux/Vercel).
+* text=auto
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff2 binary
+*.ico binary

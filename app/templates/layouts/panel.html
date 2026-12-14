@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "partials/icons.html" as icons %}
+
+{% block body %}
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar__heading">
+      <span class="topbar__title">{% block page_title %}{{ library_name }}{% endblock %}</span>
+      <span class="topbar__subtitle">{% block page_subtitle %}{{ settings.library_subtitle }}{% endblock %}</span>
+    </div>
+    <div class="topbar__tools">
+      <button type="button" class="icon-btn sidebar-toggle" data-sidebar-toggle aria-label="باز کردن منو">
+        {{ icons.icon('menu') }}
+      </button>
+      <div class="user-chip" title="{{ current_user.full_name }} — {{ current_user.role_label }}">
+        <span class="user-chip__meta">
+          <span class="user-chip__name">{{ current_user.full_name }}</span>
+          <span class="user-chip__role">{{ current_user.role_label }}</span>
+        </span>
+        <span class="user-chip__avatar">{{ current_user.initials }}</span>
+      </div>
+      <a class="icon-btn" href="{{ url_for('auth.logout') }}" title="خروج از حساب" aria-label="خروج از حساب">
+        {{ icons.icon('logout') }}
+      </a>
+      <a class="topbar__brand" href="{{ url_for('member.home') if current_user.is_member else url_for('librarian.dashboard') if current_user.is_librarian else url_for('admin.dashboard') }}">
+        {{ icons.icon('books') }}
+        <span>کتابخانه</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="app-body">
+    {% include "partials/sidebar.html" %}
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <main class="app-main">
+      <div class="page-inner">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

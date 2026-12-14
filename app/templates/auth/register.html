@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field %}
+{% block title %}ثبت‌نام عضو{% endblock %}
+
+{% block body %}
+<div class="register-shell">
+  <header class="register-head">
+    <div class="topbar__heading">
+      <span class="topbar__title">ثبت‌نام عضو</span>
+      <span class="topbar__subtitle">سامانه مدیریت کتابخانه</span>
+    </div>
+    <a class="topbar__brand" href="{{ url_for('auth.login') }}">
+      <span>کتابخانه</span>
+    </a>
+  </header>
+
+  <div class="register-body">
+    <section class="register-form">
+      <h1>ایجاد حساب جدید</h1>
+      <p class="muted">برای استفاده از خدمات کتابخانه، اطلاعات زیر را تکمیل کنید.</p>
+
+      <form method="post" novalidate data-loading>
+        {{ form.hidden_tag() }}
+        <div class="form-grid">
+          {{ field(form.first_name) }}
+          {{ field(form.last_name) }}
+          {{ field(form.username) }}
+          {{ field(form.phone) }}
+          {{ field(form.email, wrapper='field span-2') }}
+          {{ field(form.password) }}
+          {{ field(form.confirm_password) }}
+        </div>
+        {{ form.submit(class="btn btn--primary btn--block") }}
+      </form>
+
+      <div class="auth-form__footer">
+        قبلاً ثبت‌نام کرده‌اید؟
+        <a href="{{ url_for('auth.login') }}" class="fw-700">وارد شوید</a>
+      </div>
+    </section>
+
+    <div class="register-visual">
+      <img src="{{ url_for('static', filename='images/register-hero.jpg') }}" alt="دانشجو در کتابخانه">
+    </div>
+  </div>
+</div>
+{% endblock %}

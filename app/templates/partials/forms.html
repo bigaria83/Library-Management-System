@@ -1,0 +1,73 @@
+{# Form rendering helpers #}
+{% macro field(f, cls='input', wrapper='field') %}
+  <div class="{{ wrapper }}">
+    {{ f.label(class="field__label") }}
+    {{ f(class=cls ~ (" has-error" if f.errors else "")) }}
+    {% for error in f.errors %}
+      <span class="field-error">{{ error }}</span>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro checkbox_field(f) %}
+  <div class="field">
+    <label class="checkbox">
+      {{ f() }}
+      <span>{{ f.label.text }}</span>
+    </label>
+    {% for error in f.errors %}
+      <span class="field-error">{{ error }}</span>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro cover(book) %}
+  {% if book.cover_image %}
+    <img src="{{ url_for('static', filename=book.cover_image) }}" alt="جلد کتاب {{ book.title }}" loading="lazy">
+  {% else %}
+    <div class="cover-fallback">
+      <span class="cover-fallback__mark">DAMAVAND LIBRARY</span>
+      <span class="cover-fallback__title">{{ book.title }}</span>
+      <span class="cover-fallback__author">{{ book.author }}</span>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro pager(p, endpoint) %}
+  {% if p.pages > 1 %}
+    <nav class="pagination" aria-label="صفحه‌بندی">
+      {% set base_args = request.args.to_dict() %}
+      {% if p.has_prev %}
+        {% set _ = base_args.update({'page': p.prev_num}) %}
+        <a href="{{ url_for(endpoint, **base_args) }}" aria-label="صفحه قبل">قبلی</a>
+      {% else %}
+        <span class="is-disabled">قبلی</span>
+      {% endif %}
+      {% for n in p.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+        {% if n %}
+          {% if n == p.page %}
+            <span class="is-current">{{ n }}</span>
+          {% else %}
+            {% set _ = base_args.update({'page': n}) %}
+            <a href="{{ url_for(endpoint, **base_args) }}">{{ n }}</a>
+          {% endif %}
+        {% else %}
+          <span class="is-disabled">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if p.has_next %}
+        {% set _ = base_args.update({'page': p.next_num}) %}
+        <a href="{{ url_for(endpoint, **base_args) }}" aria-label="صفحه بعد">بعدی</a>
+      {% else %}
+        <span class="is-disabled">بعدی</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endmacro %}
+
+{% macro empty_state(title, text='') %}
+  <div class="empty">
+    <div class="empty__title">{{ title }}</div>
+    {% if text %}<div>{{ text }}</div>{% endif %}
+  </div>
+{% endmacro %}

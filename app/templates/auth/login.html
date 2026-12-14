@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, checkbox_field %}
+{% block title %}ورود به حساب{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <div class="auth-card">
+    <section class="auth-form">
+      <h1 class="auth-form__title">ورود به حساب</h1>
+      <p class="auth-form__subtitle">برای ورود به سامانه، اطلاعات حساب خود را وارد کنید</p>
+
+      <form method="post" novalidate data-loading>
+        {{ form.hidden_tag() }}
+        {{ field(form.identifier) }}
+        {{ field(form.password) }}
+        <div class="row-between" style="margin-top: 2px;">
+          {{ checkbox_field(form.remember) }}
+        </div>
+        {{ form.submit(class="btn btn--primary btn--block") }}
+      </form>
+
+      <div class="auth-form__footer">
+        حساب ندارید؟
+        <a href="{{ url_for('auth.register') }}" class="fw-700">ثبت‌نام</a>
+      </div>
+    </section>
+
+    <aside class="auth-brand">
+      <div>
+        <div class="auth-brand__title">سامانه مدیریت کتابخانه</div>
+        <div class="auth-brand__subtitle">مدیریت ساده کتاب‌ها، اعضا و امانت‌ها</div>
+      </div>
+      <div class="auth-brand__logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Damavand Library">
+      </div>
+      <div class="auth-brand__foot">{{ settings.library_subtitle }}</div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

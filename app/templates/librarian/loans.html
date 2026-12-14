@@ -1,0 +1,134 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import field, pager, empty_state %}
+{% block title %}امانت و بازگشت{% endblock %}
+{% block page_title %}امانت و بازگشت{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="row" style="align-items: stretch; gap: 22px;">
+  <div class="panel" style="flex: 1 1 380px; margin-top: 0;">
+    <div class="panel__head">
+      <h2 class="panel__title">{{ icons.icon('swap') }} ثبت امانت</h2>
+    </div>
+    <form method="post" action="{{ url_for('librarian.loans') }}" novalidate data-loading>
+      {{ loan_form.hidden_tag() }}
+      <div class="stack" style="gap: 14px;">
+        {{ field(loan_form.member) }}
+        {{ field(loan_form.book) }}
+        {{ field(loan_form.due_date) }}
+        <span class="field__hint">در صورت خالی گذاشتن تاریخ سررسید، {{ settings.borrow_days }} روز در نظر گرفته می‌شود.</span>
+        {{ loan_form.submit(class="btn btn--primary") }}
+      </div>
+      <datalist id="members-list">
+        {% for member in active_members %}
+          <option value="{{ member.membership_number }}">{{ member.full_name }}</option>
+        {% endfor %}
+      </datalist>
+      <datalist id="books-list">
+        {% for book in available_books %}
+          <option value="{{ book.isbn }}">{{ book.title }} — {{ book.available_copies }} نسخه</option>
+        {% endfor %}
+      </datalist>
+    </form>
+  </div>
+
+  <div class="panel" style="flex: 1 1 380px; margin-top: 0;">
+    <div class="panel__head">
+      <h2 class="panel__title">{{ icons.icon('inbox') }} بازگشت کتاب</h2>
+    </div>
+    <form method="post" action="{{ url_for('librarian.return_by_id') }}" novalidate data-loading>
+      {{ return_form.hidden_tag() }}
+      <div class="stack" style="gap: 14px;">
+        {{ field(return_form.loan_id) }}
+        {{ field(return_form.return_date) }}
+        <span class="field__hint">اگر تاریخ بازگشت خالی باشد، امروز ثبت می‌شود.</span>
+        {{ return_form.submit(class="btn btn--primary") }}
+      </div>
+      <div class="summary-card mt-3">
+        <div class="fw-700" style="margin-bottom: 8px;">نتیجه بررسی / جریمه احتمالی</div>
+        <p class="text-sm text-muted">
+          جریمه دیرکرد بر اساس تعداد روزهای تأخیر × {{ settings.daily_fine | toman }} تومان محاسبه و به‌صورت خودکار ثبت می‌شود.
+        </p>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('clock') }} امانت‌ها</h2>
+    <span class="panel__hint">{{ pagination.total }} رکورد</span>
+  </div>
+
+  <div class="tabs">
+    <a class="tab {{ 'is-active' if status == 'active' }}" href="{{ url_for('librarian.loans', status='active') }}">فعال ({{ stats.active_loans }})</a>
+    <a class="tab {{ 'is-active' if status == 'overdue' }}" href="{{ url_for('librarian.loans', status='overdue') }}">دیرکرد ({{ stats.overdue_loans }})</a>
+    <a class="tab {{ 'is-active' if status == 'returned' }}" href="{{ url_for('librarian.loans', status='returned') }}">بازگشت داده شده ({{ stats.returned_loans }})</a>
+    <a class="tab {{ 'is-active' if status == 'all' }}" href="{{ url_for('librarian.loans', status='all') }}">همه</a>
+  </div>
+
+  {% if loans %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>کتاب</th>
+            <th>عضو</th>
+            <th>تاریخ امانت</th>
+            <th>سررسید</th>
+            <th>بازگشت</th>
+            <th>وضعیت</th>
+            <th>جریمه</th>
+            <th>اقدام</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in loans %}
+            <tr>
+              <td class="num">{{ loan.id }}</td>
+              <td class="strong">{{ loan.book.title }}</td>
+              <td>
+                {{ loan.user.full_name }}
+                <div class="text-muted text-sm num">{{ loan.user.membership_number }}</div>
+              </td>
+              <td class="num">{{ loan.loan_date | jdate }}</td>
+              <td class="num">{{ loan.due_date | jdate }}</td>
+              <td class="num">{{ loan.return_date | jdate }}</td>
+              <td>
+                {% if loan.status == 'active' and loan.is_overdue %}
+                  <span class="badge badge--danger">{{ loan.days_overdue }} روز دیرکرد</span>
+                {% elif loan.status == 'active' %}
+                  <span class="badge badge--success">فعال</span>
+                {% else %}
+                  <span class="badge badge--muted">بازگشت داده شد</span>
+                {% endif %}
+              </td>
+              <td class="num">
+                {% if loan.fine %}
+                  <span class="badge {{ 'badge--success' if loan.fine.status == 'paid' else 'badge--warning' }}">{{ loan.fine.amount | toman }}</span>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if loan.status == 'active' %}
+                  <form method="post" action="{{ url_for('librarian.loan_return', loan_id=loan.id) }}"
+                        data-confirm="بازگشت کتاب «{{ loan.book.title }}» ثبت شود؟" data-loading>
+                    {{ action_form.hidden_tag() }}
+                    <button class="btn btn--primary btn--sm" type="submit">ثبت بازگشت</button>
+                  </form>
+                {% else %}
+                  <span class="text-muted text-sm">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(pagination, 'librarian.loans') }}
+  {% else %}
+    {{ empty_state('امانتی با این وضعیت وجود ندارد') }}
+  {% endif %}
+</div>
+{% endblock %}

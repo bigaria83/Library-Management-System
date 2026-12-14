@@ -1,0 +1,197 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import empty_state %}
+{% block title %}گزارش‌ها{% endblock %}
+{% block page_title %}گزارش‌ها و آمار{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="row-between mb-3">
+  <div>
+    <h1 class="page-title">گزارش جامع کتابخانه</h1>
+    <p class="text-muted text-sm">آمار کتاب‌ها، اعضا، امانت‌ها و جریمه‌ها</p>
+  </div>
+  <a class="btn btn--outline" href="{{ url_for('admin.dashboard') }}">بازگشت به داشبورد</a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_books }}</div>
+    <div class="stat-card__label">عنوان کتاب</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_copies }}</div>
+    <div class="stat-card__label">کل نسخه‌ها</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.available_copies }}</div>
+    <div class="stat-card__label">نسخه موجود</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_loans }}</div>
+    <div class="stat-card__label">کل امانت‌ها</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.active_loans }}</div>
+    <div class="stat-card__label">امانت فعال</div>
+  </div>
+  <div class="stat-card {{ 'stat-card--danger' if stats.overdue_loans else '' }}">
+    <div class="stat-card__value num">{{ stats.overdue_loans }}</div>
+    <div class="stat-card__label">دیرکرد</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_members }}</div>
+    <div class="stat-card__label">عضو</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.pending_reservations }}</div>
+    <div class="stat-card__label">رزرو فعال</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('chart') }} روند امانت‌ها (۱۲ ماه)</h2>
+  </div>
+  <div class="chart">
+    {% for item in chart %}
+      <div class="chart__col">
+        <span class="chart__value num">{{ item.count }}</span>
+        <div class="chart__bar" style="height: {{ item.height }}%;" title="{{ item.label }}: {{ item.count }}"></div>
+        <span class="chart__label">{{ item.label }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="row" style="align-items: stretch; gap: 22px;">
+  <div class="panel" style="flex: 1 1 520px; margin-top: 22px;">
+    <div class="panel__head">
+      <h2 class="panel__title">آمار دسته‌بندی‌ها</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>دسته‌بندی</th><th>تعداد عنوان</th><th>تعداد نسخه</th><th>سهم</th></tr></thead>
+        <tbody>
+          {% for category in categories %}
+            <tr>
+              <td class="strong">{{ category.name }}</td>
+              <td class="num">{{ category.books }}</td>
+              <td class="num">{{ category.copies }}</td>
+              <td style="min-width: 140px;">
+                <div class="progress"><span style="width: {{ category.percent }}%;"></span></div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="flex: 0 1 340px; margin-top: 22px;">
+    <div class="panel__head">
+      <h2 class="panel__title">آمار جریمه‌ها</h2>
+    </div>
+    <div class="summary-card">
+      <ul>
+        <li>جریمه پرداخت‌نشده: {{ fines.unpaid_count }} مورد — {{ fines.unpaid_amount | toman }} تومان</li>
+        <li>جریمه پرداخت‌شده: {{ fines.paid_count }} مورد — {{ fines.paid_amount | toman }} تومان</li>
+        <li>میانگین جریمه: {{ ((fines.paid_amount + fines.unpaid_amount) / (fines.paid_count + fines.unpaid_count)) | round(0) | int | toman if (fines.paid_count + fines.unpaid_count) else 0 }} تومان</li>
+      </ul>
+    </div>
+    <div class="panel__head" style="margin-top: 18px;">
+      <h3 class="panel__title">وضعیت رزروها</h3>
+    </div>
+    <div class="progress-list">
+      {% for status, count in reservations_by_status %}
+        <div class="progress-item">
+          <div class="progress-item__head">
+            <span>{{ 'در انتظار' if status == 'pending' else 'تأمین شده' if status == 'fulfilled' else 'لغو شده' }}</span>
+            <span class="num">{{ count }}</span>
+          </div>
+          <div class="progress"><span style="width: {{ (count * 100 / (stats.pending_reservations + 1)) | round(0) | int }}%;"></span></div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row" style="align-items: stretch; gap: 22px;">
+  <div class="panel" style="flex: 1 1 520px; margin-top: 22px;">
+    <div class="panel__head">
+      <h2 class="panel__title">پرحاضره‌ترین کتاب‌ها</h2>
+    </div>
+    {% if top_books %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>کتاب</th><th>نویسنده</th><th>تعداد امانت</th><th>موجودی</th></tr></thead>
+          <tbody>
+            {% for book, loan_count in top_books %}
+              <tr>
+                <td class="strong">{{ book.title }}</td>
+                <td>{{ book.author }}</td>
+                <td class="num">{{ loan_count }}</td>
+                <td class="num">{{ book.available_copies }} / {{ book.total_copies }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('داده‌ای برای نمایش وجود ندارد') }}
+    {% endif %}
+  </div>
+
+  <div class="panel" style="flex: 1 1 420px; margin-top: 22px;">
+    <div class="panel__head">
+      <h2 class="panel__title">فعال‌ترین اعضا</h2>
+    </div>
+    {% if top_members %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>عضو</th><th>شماره عضویت</th><th>تعداد امانت</th></tr></thead>
+          <tbody>
+            {% for member, loan_count in top_members %}
+              <tr>
+                <td class="strong">{{ member.full_name }}</td>
+                <td class="num">{{ member.membership_number }}</td>
+                <td class="num">{{ loan_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('داده‌ای برای نمایش وجود ندارد') }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel section-anchor" id="overdue">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('alert') }} گزارش امانت‌های دیرکرد</h2>
+    <span class="panel__hint">{{ overdue | length }} مورد</span>
+  </div>
+  {% if overdue %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>کتاب</th><th>عضو</th><th>تاریخ امانت</th><th>سررسید</th><th>دیرکرد</th><th>جریمه تا امروز</th></tr></thead>
+        <tbody>
+          {% for loan in overdue %}
+            <tr>
+              <td class="strong">{{ loan.book.title }}</td>
+              <td>{{ loan.user.full_name }} <span class="text-muted text-sm num">({{ loan.user.membership_number }})</span></td>
+              <td class="num">{{ loan.loan_date | jdate }}</td>
+              <td class="num">{{ loan.due_date | jdate }}</td>
+              <td><span class="badge badge--danger">{{ loan.days_overdue }} روز</span></td>
+              <td class="num">{{ (loan.days_overdue * settings.daily_fine) | toman }} تومان</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('هیچ امانت دارای دیرکردی وجود ندارد') }}
+  {% endif %}
+</div>
+{% endblock %}

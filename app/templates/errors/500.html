@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}خطای سرور{% endblock %}
+{% block body %}
+<div class="error-page">
+  <div>
+    <div class="error-code">500</div>
+    <h1 class="error-title">خطای غیرمنتظره</h1>
+    <p class="error-text">در پردازش درخواست شما مشکلی رخ داد. لطفاً دوباره تلاش کنید.</p>
+    <a class="btn btn--primary" href="/">بازگشت به صفحه اصلی</a>
+  </div>
+</div>
+{% endblock %}

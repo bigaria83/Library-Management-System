@@ -1,0 +1,92 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import pager, empty_state %}
+{% block title %}مدیریت اعضا{% endblock %}
+{% block page_title %}مدیریت اعضا{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('users') }} اعضای کتابخانه</h2>
+    <span class="panel__hint">{{ pagination.total }} عضو</span>
+  </div>
+
+  <form method="get" action="{{ url_for('librarian.members') }}" class="searchbar" data-loading>
+    {{ icons.icon('search') }}
+    <input type="search" name="q" value="{{ q }}" placeholder="نام، نام کاربری، شماره عضویت یا ایمیل ..." aria-label="جستجوی عضو">
+    <button class="btn btn--primary" type="submit">جستجو</button>
+  </form>
+
+  <form method="get" action="{{ url_for('librarian.members') }}" class="filters mt-2" data-auto-submit>
+    <input type="hidden" name="q" value="{{ q }}">
+    <select name="status" class="select" aria-label="وضعیت حساب">
+      <option value="all" {{ 'selected' if status == 'all' }}>همه اعضا</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>فعال</option>
+      <option value="inactive" {{ 'selected' if status == 'inactive' }}>غیرفعال</option>
+    </select>
+    <noscript><button class="btn btn--outline btn--sm" type="submit">اعمال</button></noscript>
+  </form>
+</div>
+
+<div class="panel">
+  {% if members %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>نام و نام خانوادگی</th>
+            <th>نام کاربری</th>
+            <th>شماره عضویت</th>
+            <th>تماس</th>
+            <th>امانت فعال</th>
+            <th>جریمه (تومان)</th>
+            <th>وضعیت</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in members %}
+            <tr>
+              <td class="strong">{{ member.full_name }}</td>
+              <td class="num" dir="ltr" style="text-align: right;">{{ member.username }}</td>
+              <td class="num">{{ member.membership_number }}</td>
+              <td>
+                <div class="stack" style="gap: 0;">
+                  <span dir="ltr" style="text-align: right;">{{ member.email }}</span>
+                  {% if member.phone %}<span class="text-muted text-sm num">{{ member.phone }}</span>{% endif %}
+                </div>
+              </td>
+              <td class="num">{{ member.active_loans_count }}</td>
+              <td class="num {{ 'text-danger' if member.unpaid_fine_total else '' }}">{{ member.unpaid_fine_total | toman }}</td>
+              <td>
+                {% if member.is_active %}
+                  <span class="badge badge--success">فعال</span>
+                {% else %}
+                  <span class="badge badge--danger">غیرفعال</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="actions">
+                  <a class="btn btn--outline btn--sm" href="{{ url_for('librarian.member_edit', user_id=member.id) }}">ویرایش</a>
+                  <a class="btn btn--ghost btn--sm" href="{{ url_for('librarian.loans', member=member.membership_number) }}">امانت</a>
+                  <form method="post" action="{{ url_for('librarian.member_toggle', user_id=member.id) }}"
+                        data-confirm="حساب {{ member.full_name }} {{ 'غیرفعال' if member.is_active else 'فعال' }} شود؟" data-loading>
+                    {{ action_form.hidden_tag() }}
+                    <button class="btn {{ 'btn--danger' if member.is_active else 'btn--ghost' }} btn--sm" type="submit">
+                      {{ 'غیرفعال‌سازی' if member.is_active else 'فعال‌سازی' }}
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(pagination, 'librarian.members') }}
+  {% else %}
+    {{ empty_state('عضوی پیدا نشد', 'عبارت جستجو یا فیلتر وضعیت را تغییر دهید.') }}
+  {% endif %}
+</div>
+{% endblock %}

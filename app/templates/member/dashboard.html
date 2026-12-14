@@ -1,0 +1,214 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import empty_state %}
+{% block title %}پنل من{% endblock %}
+{% block page_title %}پنل عضو{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="profile-strip">
+    <div class="profile-avatar">{{ current_user.initials }}</div>
+    <div class="grow">
+      <div class="profile-name">{{ current_user.full_name }}</div>
+      <div class="profile-meta">
+        شماره عضویت: <span class="num">{{ current_user.membership_number }}</span>
+        • {{ current_user.role_label }}
+      </div>
+      <div class="profile-meta" dir="ltr" style="text-align: right;">{{ current_user.email }}{% if current_user.phone %} • {{ current_user.phone }}{% endif %}</div>
+    </div>
+    <a class="btn btn--outline" href="{{ url_for('member.books') }}">جستجوی کتاب</a>
+  </div>
+</div>
+
+<div class="stat-grid" style="margin-top: 18px;">
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ summary.total }}</div>
+    <div class="stat-card__label">کل امانت‌ها</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ summary.active }}</div>
+    <div class="stat-card__label">امانت فعال</div>
+  </div>
+  <div class="stat-card {{ 'stat-card--danger' if summary.overdue else '' }}">
+    <div class="stat-card__value num">{{ summary.overdue }}</div>
+    <div class="stat-card__label">دیرکرد</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ summary.returned }}</div>
+    <div class="stat-card__label">بازگشت داده شده</div>
+  </div>
+  <div class="stat-card {{ 'stat-card--warning' if summary.unpaid else '' }}">
+    <div class="stat-card__value num">{{ summary.unpaid | toman }}</div>
+    <div class="stat-card__label">جریمه پرداخت‌نشده (تومان)</div>
+  </div>
+</div>
+
+<section class="panel section-anchor" id="loans" style="margin-top: 22px;">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('swap') }} امانت‌های فعال</h2>
+    <span class="panel__hint">حداکثر {{ settings.max_active_loans }} امانت همزمان</span>
+  </div>
+
+  {% if active_loans %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>کتاب</th>
+            <th>تاریخ امانت</th>
+            <th>سررسید</th>
+            <th>وضعیت</th>
+            <th>باقی‌مانده</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in active_loans %}
+            <tr>
+              <td class="strong">{{ loan.book.title }}</td>
+              <td class="num">{{ loan.loan_date | jdate }}</td>
+              <td class="num">{{ loan.due_date | jdate }}</td>
+              <td>
+                {% if loan.is_overdue %}
+                  <span class="badge badge--danger">دیرکرد {{ loan.days_overdue }} روز</span>
+                {% else %}
+                  <span class="badge badge--success">فعال</span>
+                {% endif %}
+              </td>
+              <td class="num">
+                {% set remaining = (loan.due_date - today).days %}
+                {% if remaining >= 0 %}{{ remaining }} روز{% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('در حال حاضر کتابی در امانت ندارید', 'برای امانت کتاب به کتابخانه مراجعه کنید.') }}
+  {% endif %}
+</section>
+
+<section class="panel section-anchor" id="history">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('clock') }} سوابق امانت</h2>
+    <span class="panel__hint">{{ returned_loans | length }} رکورد</span>
+  </div>
+
+  {% if returned_loans %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>کتاب</th>
+            <th>تاریخ امانت</th>
+            <th>سررسید</th>
+            <th>تاریخ بازگشت</th>
+            <th>وضعیت</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in returned_loans %}
+            <tr>
+              <td class="strong">{{ loan.book.title }}</td>
+              <td class="num">{{ loan.loan_date | jdate }}</td>
+              <td class="num">{{ loan.due_date | jdate }}</td>
+              <td class="num">{{ loan.return_date | jdate }}</td>
+              <td><span class="badge badge--muted">بازگشت داده شد</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('سابقه‌ای ثبت نشده است') }}
+  {% endif %}
+
+  <p class="text-muted text-sm mt-3">رزروهای من و جریمه‌ها از همین پنل قابل مشاهده‌اند.</p>
+</section>
+
+<section class="panel section-anchor" id="reservations">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('bookmark') }} رزروهای من</h2>
+    <span class="panel__hint">{{ reservations | length }} رکورد</span>
+  </div>
+
+  {% if reservations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>کتاب</th>
+            <th>تاریخ رزرو</th>
+            <th>وضعیت</th>
+            <th>اقدام</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reservation in reservations %}
+            <tr>
+              <td class="strong">{{ reservation.book.title }}</td>
+              <td class="num">{{ reservation.reservation_date | jdate }}</td>
+              <td>
+                <span class="badge {{ 'badge--info' if reservation.status == 'pending' else 'badge--success' if reservation.status == 'fulfilled' else 'badge--muted' }}">
+                  {{ reservation.status_label }}
+                </span>
+              </td>
+              <td>
+                {% if reservation.status == 'pending' %}
+                  <form method="post" action="{{ url_for('member.cancel_my_reservation', reservation_id=reservation.id) }}" data-confirm="این رزرو لغو شود؟" data-loading>
+                    {{ action_form.hidden_tag() }}
+                    <button class="btn btn--danger btn--sm" type="submit">لغو رزرو</button>
+                  </form>
+                {% else %}
+                  <span class="text-muted text-sm">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('رزروی ندارید', 'کتاب‌های ناموجود را می‌توانید از صفحه جزئیات کتاب رزرو کنید.') }}
+  {% endif %}
+</section>
+
+<section class="panel section-anchor" id="fines">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('receipt') }} جریمه‌ها</h2>
+    <span class="panel__hint">پرداخت جریمه فقط در کتابخانه انجام می‌شود</span>
+  </div>
+
+  {% if fines %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>کتاب</th>
+            <th>مبلغ (تومان)</th>
+            <th>وضعیت</th>
+            <th>تاریخ ثبت</th>
+            <th>تاریخ پرداخت</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fine in fines %}
+            <tr>
+              <td class="strong">{{ fine.loan.book.title }}</td>
+              <td class="num">{{ fine.amount | toman }}</td>
+              <td>
+                <span class="badge {{ 'badge--danger' if fine.status == 'unpaid' else 'badge--success' }}">{{ fine.status_label }}</span>
+              </td>
+              <td class="num">{{ fine.created_at | jdate }}</td>
+              <td class="num">{{ fine.paid_at | jdate }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('جریمه‌ای ندارید', 'تمام امانت‌های شما به‌موقع بازگشت داده شده‌اند.') }}
+  {% endif %}
+</section>
+{% endblock %}

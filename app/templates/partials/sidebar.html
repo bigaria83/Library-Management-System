@@ -1,0 +1,62 @@
+{% import "partials/icons.html" as icons %}
+{% set ep = request.endpoint or '' %}
+<aside class="sidebar" id="sidebar" aria-label="منوی اصلی">
+  <div class="sidebar__heading">پنل کاربری</div>
+
+  {% if current_user.is_member %}
+    <a class="sidebar__link {{ 'is-active' if ep == 'member.home' or ep == 'member.book_detail' }}" href="{{ url_for('member.home') }}">
+      {{ icons.icon('dashboard') }}<span>داشبورد</span>
+    </a>
+    <a class="sidebar__link {{ 'is-active' if ep == 'member.books' }}" href="{{ url_for('member.books') }}">
+      {{ icons.icon('books') }}<span>کتاب‌ها</span>
+    </a>
+    <a class="sidebar__link" href="{{ url_for('member.dashboard') }}#loans">
+      {{ icons.icon('swap') }}<span>امانت‌ها</span>
+    </a>
+    <a class="sidebar__link" href="{{ url_for('member.dashboard') }}#reservations">
+      {{ icons.icon('bookmark') }}<span>رزروها</span>
+    </a>
+    <a class="sidebar__link" href="{{ url_for('member.dashboard') }}#fines">
+      {{ icons.icon('receipt') }}<span>جریمه‌ها</span>
+    </a>
+  {% else %}
+    <a class="sidebar__link {{ 'is-active' if ep == 'librarian.dashboard' }}" href="{{ url_for('librarian.dashboard') }}">
+      {{ icons.icon('dashboard') }}<span>داشبورد</span>
+    </a>
+    <a class="sidebar__link {{ 'is-active' if ep in ['librarian.books', 'librarian.book_new', 'librarian.book_edit'] }}" href="{{ url_for('librarian.books') }}">
+      {{ icons.icon('books') }}<span>{{ 'مدیریت کتاب‌ها' if current_user.is_staff and not current_user.is_admin else 'کتاب‌ها' }}</span>
+    </a>
+    <a class="sidebar__link {{ 'is-active' if ep == 'librarian.loans' }}" href="{{ url_for('librarian.loans') }}">
+      {{ icons.icon('swap') }}<span>امانت و بازگشت</span>
+    </a>
+    <a class="sidebar__link {{ 'is-active' if ep in ['librarian.members', 'librarian.member_edit'] }}" href="{{ url_for('librarian.members') }}">
+      {{ icons.icon('users') }}<span>اعضا</span>
+    </a>
+    <a class="sidebar__link {{ 'is-active' if ep == 'librarian.reservations' }}" href="{{ url_for('librarian.reservations') }}">
+      {{ icons.icon('bookmark') }}<span>رزروها</span>
+    </a>
+    <a class="sidebar__link {{ 'is-active' if ep == 'librarian.fines' }}" href="{{ url_for('librarian.fines') }}">
+      {{ icons.icon('receipt') }}<span>جریمه‌ها</span>
+    </a>
+    {% if current_user.is_admin %}
+      <div class="sidebar__heading" style="margin-top: 18px;">مدیریت سیستم</div>
+      <a class="sidebar__link {{ 'is-active' if ep in ['admin.users', 'admin.user_new', 'admin.user_edit'] }}" href="{{ url_for('admin.users') }}">
+        {{ icons.icon('user') }}<span>کاربران</span>
+      </a>
+      <a class="sidebar__link {{ 'is-active' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">
+        {{ icons.icon('shield') }}<span>داشبورد مدیر</span>
+      </a>
+      <a class="sidebar__link {{ 'is-active' if ep == 'admin.reports' }}" href="{{ url_for('admin.reports') }}">
+        {{ icons.icon('chart') }}<span>گزارش‌ها</span>
+      </a>
+      <a class="sidebar__link {{ 'is-active' if ep == 'admin.settings' }}" href="{{ url_for('admin.settings') }}">
+        {{ icons.icon('settings') }}<span>تنظیمات</span>
+      </a>
+    {% endif %}
+  {% endif %}
+
+  <div class="sidebar__footer">
+    {{ settings.library_name }}<br>
+    سامانه مدیریت کتابخانه
+  </div>
+</aside>

@@ -1,0 +1,88 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import cover, pager, empty_state %}
+{% block title %}جستجوی کتاب{% endblock %}
+{% block page_title %}جستجوی کتاب{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <form method="get" action="{{ url_for('member.books') }}" class="searchbar" data-loading>
+    {{ icons.icon('search') }}
+    <input type="search" name="q" value="{{ q }}" placeholder="عنوان کتاب، نویسنده، ISBN ..." aria-label="جستجوی کتاب">
+    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+    {% if availability != 'all' %}<input type="hidden" name="availability" value="{{ availability }}">{% endif %}
+    {% if sort != 'newest' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+    <button class="btn btn--primary" type="submit">جستجو</button>
+  </form>
+
+  <form method="get" action="{{ url_for('member.books') }}" class="filters mt-2" data-auto-submit>
+    <input type="hidden" name="q" value="{{ q }}">
+    <select name="category" class="select" aria-label="فیلتر دسته‌بندی">
+      <option value="">همه دسته‌بندی‌ها</option>
+      {% for category in categories %}
+        <option value="{{ category.id }}" {{ 'selected' if selected_category == category.id }}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="availability" class="select" aria-label="فیلتر موجودی">
+      <option value="all" {{ 'selected' if availability == 'all' }}>همه کتاب‌ها</option>
+      <option value="available" {{ 'selected' if availability == 'available' }}>فقط موجود</option>
+      <option value="unavailable" {{ 'selected' if availability == 'unavailable' }}>فقط ناموجود (قابل رزرو)</option>
+    </select>
+    <select name="sort" class="select" aria-label="ترتیب نمایش">
+      <option value="newest" {{ 'selected' if sort == 'newest' }}>جدیدترین</option>
+      <option value="title" {{ 'selected' if sort == 'title' }}>بر اساس عنوان</option>
+      <option value="author" {{ 'selected' if sort == 'author' }}>بر اساس نویسنده</option>
+    </select>
+    <noscript><button class="btn btn--outline btn--sm" type="submit">اعمال فیلتر</button></noscript>
+  </form>
+</div>
+
+<div class="row-between" style="margin: 20px 0 12px;">
+  <h2 class="panel__title">نتایج جستجو</h2>
+  <span class="text-muted text-sm">{{ pagination.total }} کتاب یافت شد</span>
+</div>
+
+{% if books %}
+  <div class="book-list">
+    {% for book in books %}
+      <article class="book-row">
+        <a class="book-row__cover" href="{{ url_for('member.book_detail', book_id=book.id) }}">
+          {{ cover(book) }}
+        </a>
+        <div class="book-row__body">
+          <a class="book-row__title" href="{{ url_for('member.book_detail', book_id=book.id) }}">{{ book.title }}</a>
+          <div class="book-row__meta">
+            <span>نویسنده: {{ book.author }}</span>
+            <span>دسته‌بندی: {{ book.category.name if book.category else '—' }}</span>
+            <span class="num">ISBN: {{ book.isbn }}</span>
+          </div>
+          <div>
+            {% if book.is_available %}
+              <span class="badge badge--success">موجود — {{ book.available_copies }} از {{ book.total_copies }} نسخه</span>
+            {% else %}
+              <span class="badge badge--warning">ناموجود - قابل رزرو</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="book-row__actions">
+          {% if current_user.is_member and not book.is_available %}
+            {% if book.id in my_reservations %}
+              <span class="badge badge--info">رزرو شده توسط شما</span>
+            {% else %}
+              <form method="post" action="{{ url_for('member.reserve', book_id=book.id) }}" data-loading>
+                {{ action_form.hidden_tag() }}
+                <button class="btn btn--outline btn--sm" type="submit">رزرو کتاب</button>
+              </form>
+            {% endif %}
+          {% endif %}
+          <a class="btn btn--primary btn--sm" href="{{ url_for('member.book_detail', book_id=book.id) }}">مشاهده</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+  {{ pager(pagination, 'member.books') }}
+{% else %}
+  {{ empty_state('کتابی با این مشخصات پیدا نشد', 'عبارت جستجو یا فیلترها را تغییر دهید.') }}
+{% endif %}
+{% endblock %}

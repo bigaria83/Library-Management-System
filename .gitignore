@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+
+# Instance / database
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+instance/.*
+!instance/.gitkeep
+
+# Uploaded files
+public/static/uploads/*
+!public/static/uploads/.gitkeep
+
+# Vercel
+.vercel/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

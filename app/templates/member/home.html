@@ -1,0 +1,133 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import cover, empty_state %}
+{% block title %}صفحه اصلی{% endblock %}
+{% block page_title %}صفحه اصلی عضو{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="row-between" style="margin-bottom: 18px;">
+  <div>
+    <div class="home-greeting">سلام، {{ current_user.first_name }} جان <span aria-hidden="true">👋</span></div>
+    <div class="text-muted text-sm">به کتابخانه خوش آمدید؛ امروز چه کتابی می‌خوانید؟</div>
+  </div>
+  <a class="btn btn--ghost" href="{{ url_for('member.dashboard') }}">پنل من</a>
+</div>
+
+<form class="searchbar" method="get" action="{{ url_for('member.books') }}" style="margin-bottom: 22px;" data-loading>
+  {{ icons.icon('search') }}
+  <input type="search" name="q" placeholder="جستجو بر اساس عنوان، نویسنده یا ISBN ..." aria-label="جستجوی کتاب">
+  <button class="btn btn--primary" type="submit">جستجو</button>
+</form>
+
+<div class="home-grid">
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.active_loans }}</div>
+    <div class="stat-card__label">کتاب در امانت</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.reservations }}</div>
+    <div class="stat-card__label">رزرو فعال</div>
+  </div>
+  <div class="stat-card {{ 'stat-card--warning' if stats.fines else '' }}">
+    <div class="stat-card__value num">{{ stats.fines | toman }}</div>
+    <div class="stat-card__label">جریمه پرداخت‌نشده (تومان)</div>
+  </div>
+  <div class="home-visual">
+    <img src="{{ url_for('static', filename='images/bookshelf.png') }}" alt="قفسه کتاب‌های کتابخانه">
+  </div>
+</div>
+
+{% if stats.overdue %}
+  <div class="alert alert--warning" style="margin-top: 18px;">
+    <div class="alert__body">
+      {{ stats.overdue }} کتاب شما از تاریخ سررسید گذشته است. لطفاً هرچه سریع‌تر آن را بازگردانید.
+    </div>
+  </div>
+{% endif %}
+
+<div class="row-between" style="margin: 28px 0 14px;">
+  <h2 class="panel__title">کتاب‌های پیشنهادی</h2>
+  <a class="text-sm" href="{{ url_for('member.books') }}">مشاهده همه کتاب‌ها ←</a>
+</div>
+
+{% if featured %}
+  <div class="book-grid book-grid--4">
+    {% for book in featured %}
+      <a class="book-card" href="{{ url_for('member.book_detail', book_id=book.id) }}">
+        <div class="book-card__cover">{{ cover(book) }}</div>
+        <div class="book-card__title">{{ book.title }}</div>
+        <div class="book-card__author">{{ book.author }}</div>
+        <div class="book-card__meta">
+          <span class="badge badge--success">موجود</span>
+          <span class="text-sm text-muted">{{ book.available_copies }} نسخه</span>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  {{ empty_state('هنوز کتابی ثبت نشده است', 'پس از ثبت کتاب توسط کتابدار، این بخش نمایش داده می‌شود.') }}
+{% endif %}
+
+<div class="row-between" style="margin: 30px 0 14px;">
+  <h2 class="panel__title">دسته‌بندی‌ها</h2>
+</div>
+<div class="row" style="gap: 10px;">
+  {% for category, count in categories %}
+    <a class="category-chip" href="{{ url_for('member.books', category=category.id) }}">
+      <span>{{ category.name }}</span>
+      <span class="num">{{ count }}</span>
+    </a>
+  {% endfor %}
+</div>
+
+<div class="row-between" style="margin: 30px 0 14px;">
+  <h2 class="panel__title">تازه‌ترین کتاب‌ها</h2>
+  <a class="text-sm" href="{{ url_for('member.books', sort='newest') }}">همه کتاب‌ها ←</a>
+</div>
+
+{% if recent_books %}
+  <div class="book-grid book-grid--4">
+    {% for book in recent_books %}
+      <a class="book-card" href="{{ url_for('member.book_detail', book_id=book.id) }}">
+        <div class="book-card__cover">{{ cover(book) }}</div>
+        <div class="book-card__title">{{ book.title }}</div>
+        <div class="book-card__author">{{ book.author }}</div>
+        <div class="book-card__meta">
+          {% if book.is_available %}
+            <span class="badge badge--success">موجود</span>
+          {% else %}
+            <span class="badge badge--muted">ناموجود</span>
+          {% endif %}
+          <span class="text-sm text-muted">{{ book.category.name if book.category else 'بدون دسته' }}</span>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="panel" style="margin-top: 30px;">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('clock') }} ساعت کاری کتابخانه</h2>
+    <span class="panel__hint">اطلاعات تماس</span>
+  </div>
+  <div class="kv-grid">
+    <div class="kv">
+      <div class="kv__label">شنبه تا چهارشنبه</div>
+      <div class="kv__value">۸:۰۰ تا ۱۸:۰۰</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">پنجشنبه</div>
+      <div class="kv__value">۸:۰۰ تا ۱۳:۰۰</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">تلفن</div>
+      <div class="kv__value num" dir="ltr">{{ settings.library_phone }}</div>
+    </div>
+    <div class="kv">
+      <div class="kv__label">ایمیل</div>
+      <div class="kv__value text-sm" dir="ltr">{{ settings.library_email }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

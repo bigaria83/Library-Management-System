@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}دسترسی غیرمجاز{% endblock %}
+{% block body %}
+<div class="error-page">
+  <div>
+    <div class="error-code">403</div>
+    <h1 class="error-title">دسترسی غیرمجاز</h1>
+    <p class="error-text">
+      {{ message or 'شما اجازه دسترسی به این بخش را ندارید. این بخش مخصوص نقش دیگری از کاربران است.' }}
+    </p>
+    <a class="btn btn--primary" href="/">بازگشت به صفحه اصلی</a>
+    <a class="btn btn--outline" href="{{ url_for('auth.login') }}">ورود با حساب دیگر</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import cover, pager, empty_state, field %}
+{% block title %}مدیریت کتاب‌ها{% endblock %}
+{% block page_title %}مدیریت کتاب‌ها{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('books') }} فهرست کتاب‌ها</h2>
+    <a class="btn btn--primary" href="{{ url_for('librarian.book_new') }}">{{ icons.icon('plus') }} افزودن کتاب</a>
+  </div>
+
+  <form method="get" action="{{ url_for('librarian.books') }}" class="searchbar" data-loading>
+    {{ icons.icon('search') }}
+    <input type="search" name="q" value="{{ q }}" placeholder="جستجوی کتاب، نویسنده یا شابک ..." aria-label="جستجوی کتاب">
+    <button class="btn btn--primary" type="submit">جستجو</button>
+  </form>
+
+  <form method="get" action="{{ url_for('librarian.books') }}" class="filters mt-2" data-auto-submit>
+    <input type="hidden" name="q" value="{{ q }}">
+    <select name="category" class="select" aria-label="دسته‌بندی">
+      <option value="">همه دسته‌ها</option>
+      {% for category in categories %}
+        <option value="{{ category.id }}" {{ 'selected' if selected_category == category.id }}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="availability" class="select" aria-label="موجودی">
+      <option value="all" {{ 'selected' if availability == 'all' }}>همه</option>
+      <option value="available" {{ 'selected' if availability == 'available' }}>موجود</option>
+      <option value="unavailable" {{ 'selected' if availability == 'unavailable' }}>ناموجود</option>
+    </select>
+    <noscript><button class="btn btn--outline btn--sm" type="submit">اعمال</button></noscript>
+  </form>
+</div>
+
+<div class="panel">
+  {% if books %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>عنوان</th>
+            <th>نویسنده</th>
+            <th>شابک</th>
+            <th>دسته‌بندی</th>
+            <th>موجودی</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+            <tr>
+              <td style="width: 60px;"><div class="table-cover">{{ cover(book) }}</div></td>
+              <td class="strong">{{ book.title }}</td>
+              <td>{{ book.author }}</td>
+              <td class="num" dir="ltr" style="text-align: right;">{{ book.isbn }}</td>
+              <td>{{ book.category.name if book.category else '—' }}</td>
+              <td>
+                <span class="badge {{ 'badge--success' if book.is_available else 'badge--danger' }}">
+                  {{ book.available_copies }} / {{ book.total_copies }}
+                </span>
+              </td>
+              <td>
+                <div class="actions">
+                  <a class="btn btn--outline btn--sm" href="{{ url_for('librarian.book_edit', book_id=book.id) }}">ویرایش</a>
+                  <form method="post" action="{{ url_for('librarian.book_delete', book_id=book.id) }}" data-confirm="کتاب «{{ book.title }}» حذف شود؟ این عمل قابل بازگشت نیست." data-loading>
+                    {{ action_form.hidden_tag() }}
+                    <button class="btn btn--danger btn--sm" type="submit">حذف</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(pagination, 'librarian.books') }}
+  {% else %}
+    {{ empty_state('کتابی پیدا نشد', 'برای افزودن کتاب جدید از دکمه «افزودن کتاب» استفاده کنید.') }}
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('stack') }} دسته‌بندی‌ها</h2>
+    <span class="panel__hint">{{ categories | length }} دسته‌بندی</span>
+  </div>
+  <div class="row" style="gap: 8px; margin-bottom: 18px;">
+    {% for category in categories %}
+      <span class="category-chip">{{ category.name }} <span class="num">{{ category.book_count }}</span></span>
+    {% endfor %}
+  </div>
+  <form method="post" action="{{ url_for('librarian.category_create') }}" data-loading>
+    {{ category_form.hidden_tag() }}
+    <div class="form-grid">
+      {{ field(category_form.name) }}
+      {{ field(category_form.description, cls='textarea') }}
+      <div class="span-2">
+        <button class="btn btn--outline" type="submit">افزودن دسته‌بندی</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

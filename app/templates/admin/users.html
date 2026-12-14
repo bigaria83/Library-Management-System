@@ -1,0 +1,95 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import pager, empty_state %}
+{% block title %}مدیریت کاربران{% endblock %}
+{% block page_title %}مدیریت کاربران{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('users') }} کاربران سیستم</h2>
+    <div class="row" style="gap: 10px;">
+      <span class="panel__hint">{{ pagination.total }} کاربر</span>
+      <a class="btn btn--primary" href="{{ url_for('admin.user_new') }}">{{ icons.icon('plus') }} کاربر جدید</a>
+    </div>
+  </div>
+
+  <form method="get" action="{{ url_for('admin.users') }}" class="searchbar" data-loading>
+    {{ icons.icon('search') }}
+    <input type="search" name="q" value="{{ q }}" placeholder="نام، نام کاربری، ایمیل یا شماره عضویت ..." aria-label="جستجوی کاربر">
+    <button class="btn btn--primary" type="submit">جستجو</button>
+  </form>
+
+  <form method="get" action="{{ url_for('admin.users') }}" class="filters mt-2" data-auto-submit>
+    <input type="hidden" name="q" value="{{ q }}">
+    <select name="role" class="select" aria-label="نقش">
+      <option value="all" {{ 'selected' if role == 'all' }}>همه نقش‌ها</option>
+      <option value="member" {{ 'selected' if role == 'member' }}>عضو</option>
+      <option value="librarian" {{ 'selected' if role == 'librarian' }}>کتابدار</option>
+      <option value="admin" {{ 'selected' if role == 'admin' }}>مدیر سیستم</option>
+    </select>
+    <select name="status" class="select" aria-label="وضعیت">
+      <option value="all" {{ 'selected' if status == 'all' }}>همه وضعیت‌ها</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>فعال</option>
+      <option value="inactive" {{ 'selected' if status == 'inactive' }}>غیرفعال</option>
+    </select>
+    <noscript><button class="btn btn--outline btn--sm" type="submit">اعمال</button></noscript>
+  </form>
+</div>
+
+<div class="panel">
+  {% if users %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>نام</th>
+            <th>نام کاربری</th>
+            <th>شماره عضویت</th>
+            <th>ایمیل</th>
+            <th>نقش</th>
+            <th>وضعیت</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td class="strong">{{ user.full_name }}</td>
+              <td class="num" dir="ltr" style="text-align: right;">{{ user.username }}</td>
+              <td class="num">{{ user.membership_number }}</td>
+              <td dir="ltr" style="text-align: right;">{{ user.email }}</td>
+              <td>
+                <span class="badge {{ 'badge--info' if user.role == 'admin' else 'badge--success' if user.role == 'librarian' else 'badge--muted' }}">{{ user.role_label }}</span>
+              </td>
+              <td>
+                {% if user.is_active %}<span class="badge badge--success">فعال</span>{% else %}<span class="badge badge--danger">غیرفعال</span>{% endif %}
+              </td>
+              <td>
+                <div class="actions">
+                  <a class="btn btn--outline btn--sm" href="{{ url_for('admin.user_edit', user_id=user.id) }}">ویرایش</a>
+                  {% if user.id != current_user.id %}
+                    <form method="post" action="{{ url_for('admin.user_toggle', user_id=user.id) }}"
+                          data-confirm="حساب {{ user.full_name }} {{ 'غیرفعال' if user.is_active else 'فعال' }} شود؟" data-loading>
+                      {{ action_form.hidden_tag() }}
+                      <button class="btn {{ 'btn--danger' if user.is_active else 'btn--ghost' }} btn--sm" type="submit">
+                        {{ 'غیرفعال‌سازی' if user.is_active else 'فعال‌سازی' }}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted text-sm">حساب شما</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(pagination, 'admin.users') }}
+  {% else %}
+    {{ empty_state('کاربری پیدا نشد') }}
+  {% endif %}
+</div>
+{% endblock %}

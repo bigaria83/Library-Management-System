@@ -1,0 +1,89 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import pager, empty_state %}
+{% block title %}جریمه‌ها{% endblock %}
+{% block page_title %}جریمه‌ها{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card stat-card--warning">
+    <div class="stat-card__value num">{{ totals.unpaid | toman }}</div>
+    <div class="stat-card__label">مجموع جریمه پرداخت‌نشده (تومان)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ totals.paid | toman }}</div>
+    <div class="stat-card__label">مجموع جریمه پرداخت‌شده (تومان)</div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top: 22px;">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('receipt') }} فهرست جریمه‌ها</h2>
+    <span class="panel__hint">{{ pagination.total }} رکورد</span>
+  </div>
+
+  <div class="tabs">
+    <a class="tab {{ 'is-active' if status == 'unpaid' }}" href="{{ url_for('librarian.fines', status='unpaid') }}">پرداخت‌نشده</a>
+    <a class="tab {{ 'is-active' if status == 'paid' }}" href="{{ url_for('librarian.fines', status='paid') }}">پرداخت‌شده</a>
+    <a class="tab {{ 'is-active' if status == 'all' }}" href="{{ url_for('librarian.fines', status='all') }}">همه</a>
+  </div>
+
+  {% if fines %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>عضو</th>
+            <th>کتاب</th>
+            <th>روزهای دیرکرد</th>
+            <th>مبلغ (تومان)</th>
+            <th>وضعیت</th>
+            <th>تاریخ ثبت</th>
+            <th>تاریخ پرداخت</th>
+            <th>اقدام</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fine in fines %}
+            <tr>
+              <td class="num">{{ fine.id }}</td>
+              <td>
+                {{ fine.user.full_name }}
+                <div class="text-muted text-sm num">{{ fine.user.membership_number }}</div>
+              </td>
+              <td class="strong">{{ fine.loan.book.title }}</td>
+              <td class="num">{{ fine.loan.days_overdue }}</td>
+              <td class="num strong">{{ fine.amount | toman }}</td>
+              <td>
+                {% if fine.status == 'paid' %}
+                  <span class="badge badge--success">پرداخت‌شده</span>
+                {% else %}
+                  <span class="badge badge--danger">پرداخت‌نشده</span>
+                {% endif %}
+              </td>
+              <td class="num">{{ fine.created_at | jdate }}</td>
+              <td class="num">{{ fine.paid_at | jdate }}</td>
+              <td>
+                {% if fine.status == 'unpaid' %}
+                  <form method="post" action="{{ url_for('librarian.fine_pay', fine_id=fine.id) }}"
+                        data-confirm="پرداخت {{ fine.amount | toman }} تومان برای {{ fine.user.full_name }} ثبت شود؟" data-loading>
+                    {{ action_form.hidden_tag() }}
+                    <button class="btn btn--primary btn--sm" type="submit">ثبت پرداخت</button>
+                  </form>
+                {% else %}
+                  <span class="text-muted text-sm">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(pagination, 'librarian.fines') }}
+  {% else %}
+    {{ empty_state('جریمه‌ای با این وضعیت وجود ندارد') }}
+  {% endif %}
+</div>
+{% endblock %}

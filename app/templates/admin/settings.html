@@ -1,0 +1,74 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import field %}
+{% block title %}تنظیمات سیستم{% endblock %}
+{% block page_title %}تنظیمات سیستم{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ counts.users }}</div>
+    <div class="stat-card__label">کاربر</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ counts.books }}</div>
+    <div class="stat-card__label">کتاب</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ counts.loans }}</div>
+    <div class="stat-card__label">امانت</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ counts.reservations }}</div>
+    <div class="stat-card__label">رزرو</div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top: 22px;">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('settings') }} پیکربندی کتابخانه</h2>
+    <span class="panel__hint">تغییرات بلافاصله اعمال می‌شوند</span>
+  </div>
+
+  <form method="post" novalidate data-loading>
+    {{ form.hidden_tag() }}
+
+    <h3 class="panel__title" style="font-size: 14px; margin-bottom: 14px;">اطلاعات کتابخانه</h3>
+    <div class="form-grid">
+      {{ field(form.library_name) }}
+      {{ field(form.library_subtitle) }}
+      {{ field(form.library_email) }}
+      {{ field(form.library_phone) }}
+      <div class="span-2">{{ field(form.library_address) }}</div>
+    </div>
+
+    <h3 class="panel__title" style="font-size: 14px; margin: 24px 0 14px;">قواعد امانت و جریمه</h3>
+    <div class="form-grid">
+      {{ field(form.borrow_days) }}
+      {{ field(form.max_active_loans) }}
+      {{ field(form.daily_fine) }}
+    </div>
+    <p class="text-muted text-sm mt-2">
+      جریمه دیرکرد برابر است با «تعداد روزهای تأخیر × جریمه روزانه». سقف امانت فعال هر عضو نیز از همین بخش کنترل می‌شود.
+    </p>
+
+    <div class="form-actions">
+      {{ form.submit(class="btn btn--primary") }}
+      <a class="btn btn--outline" href="{{ url_for('admin.dashboard') }}">انصراف</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('shield') }} نکات امنیتی</h2>
+  </div>
+  <ul class="text-sm text-soft" style="padding-inline-start: 18px; margin: 0;">
+    <li>کلید امنیتی برنامه (SECRET_KEY) باید در فایل <code>.env</code> تنظیم شود.</li>
+    <li>همه فرم‌ها دارای توکن CSRF هستند و اعتبارسنجی سمت سرور انجام می‌شود.</li>
+    <li>رمز عبور کاربران با الگوریتم امن Werkzeug هش می‌شود و به‌صورت متن ساده ذخیره نمی‌گردد.</li>
+    <li>دسترسی به هر بخش بر اساس نقش کاربر در بک‌اند کنترل می‌شود.</li>
+  </ul>
+</div>
+{% endblock %}

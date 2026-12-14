@@ -1,0 +1,173 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import empty_state %}
+{% block title %}داشبورد مدیر{% endblock %}
+{% block page_title %}داشبورد مدیر سیستم{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="row-between mb-3">
+  <div>
+    <h1 class="page-title">گزارش کلی سیستم</h1>
+    <p class="text-muted text-sm">همه اعداد از پایگاه داده و در لحظه محاسبه می‌شوند.</p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn--outline" href="{{ url_for('admin.reports') }}">گزارش‌های تفصیلی</a>
+    <a class="btn btn--primary" href="{{ url_for('admin.users') }}">{{ icons.icon('users') }} مدیریت کاربران</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_users }}</div>
+    <div class="stat-card__label">کل کاربران</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_members }}</div>
+    <div class="stat-card__label">اعضا</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_librarians }}</div>
+    <div class="stat-card__label">کتابداران و مدیران</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.total_books }}</div>
+    <div class="stat-card__label">عنوان کتاب</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.available_copies }}</div>
+    <div class="stat-card__label">نسخه موجود از {{ stats.total_copies }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.active_loans }}</div>
+    <div class="stat-card__label">امانت فعال</div>
+  </div>
+  <div class="stat-card {{ 'stat-card--danger' if stats.overdue_loans else '' }}">
+    <div class="stat-card__value num">{{ stats.overdue_loans }}</div>
+    <div class="stat-card__label">امانت دیرکرد</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value num">{{ stats.pending_reservations }}</div>
+    <div class="stat-card__label">رزرو در انتظار</div>
+  </div>
+  <div class="stat-card {{ 'stat-card--warning' if stats.unpaid_fines_total else '' }}">
+    <div class="stat-card__value num">{{ stats.unpaid_fines_total | toman }}</div>
+    <div class="stat-card__label">جریمه پرداخت‌نشده (تومان)</div>
+  </div>
+</div>
+
+<div class="row" style="align-items: stretch; gap: 22px; margin-top: 22px;">
+  <div class="panel" style="flex: 1 1 520px; margin-top: 0;">
+    <div class="panel__head">
+      <h2 class="panel__title">{{ icons.icon('chart') }} نمودار امانت‌های ماهانه</h2>
+      <span class="panel__hint">۸ ماه گذشته</span>
+    </div>
+    {% if stats.total_loans %}
+      <div class="chart">
+        {% for item in chart %}
+          <div class="chart__col">
+            <span class="chart__value num">{{ item.count }}</span>
+            <div class="chart__bar" style="height: {{ item.height }}%;" title="{{ item.label }}: {{ item.count }}"></div>
+            <span class="chart__label">{{ item.label }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('هنوز امانتی ثبت نشده است') }}
+    {% endif %}
+  </div>
+
+  <div class="panel" style="flex: 0 1 360px; margin-top: 0;">
+    <div class="panel__head">
+      <h2 class="panel__title">خلاصه مدیریتی</h2>
+    </div>
+    <div class="summary-card">
+      <ul>
+        <li>کاربران فعال: {{ stats.total_users }} نفر</li>
+        <li>کتابداران: {{ stats.total_librarians }} نفر</li>
+        <li>جریمه‌های پرداخت‌نشده: {{ stats.unpaid_fines_count }} مورد</li>
+        <li>کل جریمه‌های دریافتی: {{ stats.paid_fines_total | toman }} تومان</li>
+        <li>نسخه‌های امانت‌رفته: {{ stats.borrowed_copies }} جلد</li>
+      </ul>
+      <a class="btn btn--outline btn--sm mt-2" href="{{ url_for('admin.settings') }}">تنظیمات سیستم</a>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('stack') }} توزیع کتاب‌ها در دسته‌بندی‌ها</h2>
+  </div>
+  {% if categories %}
+    <div class="progress-list">
+      {% for category in categories %}
+        <div class="progress-item">
+          <div class="progress-item__head">
+            <span>{{ category.name }}</span>
+            <span class="num">{{ category.books }} عنوان • {{ category.copies }} نسخه</span>
+          </div>
+          <div class="progress"><span style="width: {{ category.percent }}%;"></span></div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty_state('دسته‌بندی‌ای ثبت نشده است') }}
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('users') }} آخرین کاربران</h2>
+    <a class="text-sm" href="{{ url_for('admin.users') }}">مدیریت کاربران ←</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>نام</th><th>نام کاربری</th><th>شماره عضویت</th><th>نقش</th><th>وضعیت</th><th>تاریخ عضویت</th></tr>
+      </thead>
+      <tbody>
+        {% for user in recent_users %}
+          <tr>
+            <td class="strong">{{ user.full_name }}</td>
+            <td class="num" dir="ltr" style="text-align: right;">{{ user.username }}</td>
+            <td class="num">{{ user.membership_number }}</td>
+            <td>
+              <span class="badge {{ 'badge--info' if user.role == 'admin' else 'badge--success' if user.role == 'librarian' else 'badge--muted' }}">{{ user.role_label }}</span>
+            </td>
+            <td>
+              {% if user.is_active %}<span class="badge badge--success">فعال</span>{% else %}<span class="badge badge--danger">غیرفعال</span>{% endif %}
+            </td>
+            <td class="num">{{ user.created_at | jdate }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('alert') }} امانت‌های دیرکرد</h2>
+    <a class="text-sm" href="{{ url_for('admin.reports') }}#overdue">گزارش کامل ←</a>
+  </div>
+  {% if overdue %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>کتاب</th><th>عضو</th><th>سررسید</th><th>دیرکرد</th></tr></thead>
+        <tbody>
+          {% for loan in overdue %}
+            <tr>
+              <td class="strong">{{ loan.book.title }}</td>
+              <td>{{ loan.user.full_name }}</td>
+              <td class="num">{{ loan.due_date | jdate }}</td>
+              <td><span class="badge badge--danger">{{ loan.days_overdue }} روز</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('دیرکردی وجود ندارد') }}
+  {% endif %}
+</div>
+{% endblock %}

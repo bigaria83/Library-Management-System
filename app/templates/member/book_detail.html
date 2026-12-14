@@ -1,0 +1,76 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import cover %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block page_title %}جزئیات کتاب{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="book-detail">
+    <div class="book-detail__cover">{{ cover(book) }}</div>
+    <div>
+      <h1 class="book-detail__title">{{ book.title }}</h1>
+      {% if book.is_available %}
+        <span class="availability">موجود در کتابخانه — {{ book.available_copies }} نسخه از {{ book.total_copies }} نسخه</span>
+      {% else %}
+        <span class="availability availability--out">ناموجود — همه نسخه‌ها در امانت هستند</span>
+      {% endif %}
+
+      <dl class="meta-list">
+        <div><dt>نویسنده</dt><dd>{{ book.author }}</dd></div>
+        <div><dt>ناشر</dt><dd>{{ book.publisher or '—' }}</dd></div>
+        <div><dt>سال انتشار</dt><dd class="num">{{ book.publication_year or '—' }}</dd></div>
+        <div><dt>دسته‌بندی</dt><dd>{{ book.category.name if book.category else '—' }}</dd></div>
+        <div><dt>شابک (ISBN)</dt><dd class="num" dir="ltr" style="text-align: right;">{{ book.isbn }}</dd></div>
+        <div><dt>نسخه‌های موجود</dt><dd class="num">{{ book.available_copies }} از {{ book.total_copies }}</dd></div>
+      </dl>
+
+      <div class="description">
+        <strong class="fw-700" style="color: var(--text);">توضیحات:</strong>
+        {{ book.description or 'توضیحی برای این کتاب ثبت نشده است.' }}
+      </div>
+
+      <div class="form-actions">
+        {% if current_user.is_member %}
+          {% if pending %}
+            <span class="badge badge--info">شما این کتاب را رزرو کرده‌اید ({{ pending.status_label }})</span>
+            <a class="btn btn--outline" href="{{ url_for('member.dashboard') }}#reservations">مشاهده رزروها</a>
+          {% elif can_reserve %}
+            <form method="post" action="{{ url_for('member.reserve', book_id=book.id) }}" data-loading>
+              {{ action_form.hidden_tag() }}
+              <button class="btn btn--primary" type="submit">رزرو کتاب</button>
+            </form>
+          {% elif book.is_available %}
+            <a class="btn btn--primary" href="{{ url_for('member.books') }}">مشاهده سایر کتاب‌ها</a>
+          {% endif %}
+        {% endif %}
+        <a class="btn btn--outline" href="{{ url_for('member.books') }}">بازگشت</a>
+      </div>
+      {% if current_user.is_member and book.is_available %}
+        <p class="text-muted text-sm mt-2">این کتاب موجود است؛ برای امانت آن به کتابخانه مراجعه کنید. امانت فقط توسط کتابدار ثبت می‌شود.</p>
+      {% elif current_user.is_member and not book.is_available and not pending %}
+        <p class="text-muted text-sm mt-2">با رزرو کتاب، هنگام بازگشت نسخه‌ها در اولویت قرار می‌گیرید.</p>
+      {% endif %}
+      {% if current_user.is_staff %}
+        <p class="text-muted text-sm mt-2">شما با نقش {{ current_user.role_label }} وارد شده‌اید؛ برای مدیریت موجودی به بخش «مدیریت کتاب‌ها» مراجعه کنید.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if related %}
+  <div class="row-between" style="margin: 28px 0 14px;">
+    <h2 class="panel__title">کتاب‌های مرتبط</h2>
+  </div>
+  <div class="book-grid book-grid--4">
+    {% for item in related %}
+      <a class="book-card" href="{{ url_for('member.book_detail', book_id=item.id) }}">
+        <div class="book-card__cover">{{ cover(item) }}</div>
+        <div class="book-card__title">{{ item.title }}</div>
+        <div class="book-card__author">{{ item.author }}</div>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

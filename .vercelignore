@@ -1,0 +1,26 @@
+# Files that should not be uploaded to Vercel.
+# Vercel only needs the application code, public/ and requirements.txt.
+
+venv/
+.venv/
+env/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.vercel/
+
+# Secrets
+.env
+
+# Local database and uploaded files
+instance/
+public/static/uploads/*
+
+# Design sources, tests and docs (not needed at runtime)
+image/
+tests/
+tmp_*.py
+*.pdf

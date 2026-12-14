@@ -1,0 +1,54 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import field, checkbox_field %}
+{% block title %}{{ 'ویرایش کاربر' if user else 'کاربر جدید' }}{% endblock %}
+{% block page_title %}{{ 'ویرایش کاربر' if user else 'کاربر جدید' }}{% endblock %}
+{% block page_subtitle %}مدیریت کاربران{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('user') }} {{ user.full_name if user else 'ایجاد حساب کاربری' }}</h2>
+    <a class="btn btn--outline btn--sm" href="{{ url_for('admin.users') }}">بازگشت</a>
+  </div>
+
+  {% if user %}
+    <div class="kv-grid" style="margin-top: 0; margin-bottom: 20px;">
+      <div class="kv">
+        <div class="kv__label">شماره عضویت</div>
+        <div class="kv__value num">{{ user.membership_number }}</div>
+      </div>
+      <div class="kv">
+        <div class="kv__label">تاریخ ایجاد</div>
+        <div class="kv__value num">{{ user.created_at | jdate }}</div>
+      </div>
+      <div class="kv">
+        <div class="kv__label">امانت فعال</div>
+        <div class="kv__value num">{{ user.active_loans_count }}</div>
+      </div>
+      <div class="kv">
+        <div class="kv__label">جریمه پرداخت‌نشده</div>
+        <div class="kv__value num">{{ user.unpaid_fine_total | toman }} تومان</div>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate data-loading>
+    {{ form.hidden_tag() }}
+    <div class="form-grid">
+      {{ field(form.first_name) }}
+      {{ field(form.last_name) }}
+      {{ field(form.username) }}
+      {{ field(form.email) }}
+      {{ field(form.phone) }}
+      {{ field(form.role, cls='select') }}
+      <div class="span-2">{{ field(form.password) }}</div>
+      <div class="span-2">{{ checkbox_field(form.is_active) }}</div>
+    </div>
+    <div class="form-actions">
+      {{ form.submit(class="btn btn--primary") }}
+      <a class="btn btn--outline" href="{{ url_for('admin.users') }}">انصراف</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

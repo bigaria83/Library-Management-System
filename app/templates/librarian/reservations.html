@@ -1,0 +1,86 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
+{% from "partials/forms.html" import pager, empty_state %}
+{% block title %}مدیریت رزروها{% endblock %}
+{% block page_title %}مدیریت رزروها{% endblock %}
+{% block page_subtitle %}سامانه مدیریت کتابخانه{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">{{ icons.icon('bookmark') }} رزروها</h2>
+    <span class="panel__hint">{{ pagination.total }} رکورد</span>
+  </div>
+
+  <div class="tabs">
+    <a class="tab {{ 'is-active' if status == 'pending' }}" href="{{ url_for('librarian.reservations', status='pending') }}">در انتظار</a>
+    <a class="tab {{ 'is-active' if status == 'fulfilled' }}" href="{{ url_for('librarian.reservations', status='fulfilled') }}">تأمین شده</a>
+    <a class="tab {{ 'is-active' if status == 'cancelled' }}" href="{{ url_for('librarian.reservations', status='cancelled') }}">لغو شده</a>
+    <a class="tab {{ 'is-active' if status == 'all' }}" href="{{ url_for('librarian.reservations', status='all') }}">همه</a>
+  </div>
+
+  {% if reservations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>کتاب</th>
+            <th>عضو</th>
+            <th>تاریخ رزرو</th>
+            <th>موجودی کتاب</th>
+            <th>وضعیت</th>
+            <th>اقدام</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reservation in reservations %}
+            <tr>
+              <td class="num">{{ reservation.id }}</td>
+              <td class="strong">{{ reservation.book.title }}</td>
+              <td>
+                {{ reservation.user.full_name }}
+                <div class="text-muted text-sm num">{{ reservation.user.membership_number }}</div>
+              </td>
+              <td class="num">{{ reservation.reservation_date | jdate }}</td>
+              <td>
+                {% if reservation.book.is_available %}
+                  <span class="badge badge--success">{{ reservation.book.available_copies }} نسخه موجود</span>
+                {% else %}
+                  <span class="badge badge--muted">ناموجود</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {{ 'badge--info' if reservation.status == 'pending' else 'badge--success' if reservation.status == 'fulfilled' else 'badge--muted' }}">
+                  {{ reservation.status_label }}
+                </span>
+              </td>
+              <td>
+                {% if reservation.status == 'pending' %}
+                  <div class="actions">
+                    <form method="post" action="{{ url_for('librarian.reservation_update', reservation_id=reservation.id, action='fulfill') }}"
+                          data-confirm="این رزرو به‌عنوان تأمین‌شده ثبت شود؟" data-loading>
+                      {{ action_form.hidden_tag() }}
+                      <button class="btn btn--primary btn--sm" type="submit">تأمین شد</button>
+                    </form>
+                    <form method="post" action="{{ url_for('librarian.reservation_update', reservation_id=reservation.id, action='cancel') }}"
+                          data-confirm="این رزرو لغو شود؟" data-loading>
+                      {{ action_form.hidden_tag() }}
+                      <button class="btn btn--danger btn--sm" type="submit">لغو</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="text-muted text-sm">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(pagination, 'librarian.reservations') }}
+  {% else %}
+    {{ empty_state('رزروی با این وضعیت وجود ندارد') }}
+  {% endif %}
+</div>
+{% endblock %}
